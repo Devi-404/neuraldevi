@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Neural Network Visualizer</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Outfit:wght@300;600&display=swap');
+
+        :root {
+            --bg: #030712;
+            --neuron: #6366f1;
+            --synapse: rgba(99, 102, 241, 0.2);
+            --pulse: #f43f5e;
+            --text: #f3f4f6;
+        }
+
+        body {
+            margin: 0;
+            background-color: var(--bg);
+            color: var(--text);
+            font-family: 'Outfit', sans-serif;
+            overflow-x: hidden;
+        }
+
+        .hero {
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 20px;
+        }
+
+        h1 {
+            font-size: 4rem;
+            margin: 0;
+            background: linear-gradient(to right, #818cf8, #f43f5e);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .container {
+            position: relative;
+            width: 100%;
+            max-width: 900px;
+            height: 500px;
+            background: rgba(255, 255, 255, 0.02);
+            border-radius: 24px;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            margin: 40px auto;
+            overflow: hidden;
+        }
+
+        canvas { display: block; }
+
+        .theory-section {
+            max-width: 800px;
+            margin: 100px auto;
+            padding: 0 20px;
+            line-height: 1.8;
+        }
+
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-top: 40px;
+        }
+
+        .card {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 25px;
+            border-radius: 16px;
+            border-left: 4px solid var(--neuron);
+        }
+
+        .card h3 { color: var(--neuron); margin-top: 0; }
+    </style>
+</head>
+<body>
+
+    <section class="hero">
+        <h1>Neural Network Engine</h1>
+        <p>Visualizing the architecture of intelligence.</p>
+        <div class="container">
+            <canvas id="nnCanvas"></canvas>
+        </div>
+    </section>
+
+    <section class="theory-section">
+        <h2>How Neural Networks Work</h2>
+        <p>A Neural Network is a series of algorithms that endeavors to recognize underlying relationships in a set of data through a process that mimics the way the human brain operates.</p>
+
+        <div class="card-grid">
+            <div class="card">
+                <h3>1. The Neuron (Node)</h3>
+                <p>The basic unit. It receives inputs, multiplies them by <strong>weights</strong>, adds a <strong>bias</strong>, and passes the result through an activation function.</p>
+            </div>
+            <div class="card">
+                <h3>2. Layers</h3>
+                <p>Networks consist of an <strong>Input Layer</strong>, one or more <strong>Hidden Layers</strong> (where the magic happens), and an <strong>Output Layer</strong>.</p>
+            </div>
+            <div class="card">
+                <h3>3. Backpropagation</h3>
+                <p>The "learning" phase. The network calculates the error of its prediction and adjusts its weights moving backwards to improve accuracy.</p>
+            </div>
+        </div>
+    </section>
+
+    <script>
+        const canvas = document.getElementById('nnCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        let layers = [4, 6, 6, 3]; // Input, Hidden, Hidden, Output
+        let nodes = [];
+        let pulses = [];
+
+        function init() {
+            canvas.width = canvas.parentElement.clientWidth;
+            canvas.height = canvas.parentElement.clientHeight;
+            nodes = [];
+            
+            const layerSpacing = canvas.width / (layers.length + 1);
+            
+            layers.forEach((count, i) => {
+                const x = layerSpacing * (i + 1);
+                const nodeSpacing = canvas.height / (count + 1);
+                const layerNodes = [];
+                for (let j = 0; j < count; j++) {
+                    layerNodes.push({
+                        x: x,
+                        y: nodeSpacing * (j + 1),
+                        pulseTimer: 0
+                    });
+                }
+                nodes.push(layerNodes);
+            });
+        }
+
+        class Pulse {
+            constructor(startNode, endNode) {
+                this.start = startNode;
+                this.end = endNode;
+                this.progress = 0;
+                this.speed = 0.02 + Math.random() * 0.02;
+            }
+            draw() {
+                const x = this.start.x + (this.end.x - this.start.x) * this.progress;
+                const y = this.start.y + (this.end.y - this.start.y) * this.progress;
+                ctx.beginPath();
+                ctx.arc(x, y, 3, 0, Math.PI * 2);
+                ctx.fillStyle = '#f43f5e';
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = '#f43f5e';
+                ctx.fill();
+                ctx.shadowBlur = 0;
+            }
+        }
+
+        function animate() {
+            ctx.fillStyle = 'rgba(3, 7, 18, 0.2)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+            // Draw Synapses
+            ctx.lineWidth = 1;
+            for (let i = 0; i < nodes.length - 1; i++) {
+                nodes[i].forEach(start => {
+                    nodes[i+1].forEach(end => {
+                        ctx.strokeStyle = 'rgba(99, 102, 241, 0.1)';
+                        ctx.beginPath();
+                        ctx.moveTo(start.x, start.y);
+                        ctx.lineTo(end.x, end.y);
+                        ctx.stroke();
+                    });
+                });
+            }
+
+            // Update/Draw Pulses
+            if (Math.random() < 0.08) { // Spawn new data
+                const startLayer = 0;
+                const startNode = nodes[0][Math.floor(Math.random() * nodes[0].length)];
+                const nextNode = nodes[1][Math.floor(Math.random() * nodes[1].length)];
+                pulses.push(new Pulse(startNode, nextNode));
+            }
+
+            pulses.forEach((p, index) => {
+                p.progress += p.speed;
+                p.draw();
+                if (p.progress >= 1) {
+                    // Trigger next layer
+                    const currentLayerIdx = nodes.findIndex(layer => layer.includes(p.end));
+                    if (currentLayerIdx < nodes.length - 1) {
+                        const nextLayer = nodes[currentLayerIdx + 1];
+                        nextLayer.forEach(n => {
+                            if (Math.random() > 0.5) pulses.push(new Pulse(p.end, n));
+                        });
+                    }
+                    pulses.splice(index, 1);
+                }
+            });
+
+            // Draw Neurons
+            nodes.flat().forEach(node => {
+                ctx.beginPath();
+                ctx.arc(node.x, node.y, 6, 0, Math.PI * 2);
+                ctx.fillStyle = '#6366f1';
+                ctx.fill();
+            });
+
+            requestAnimationFrame(animate);
+        }
+
+        window.addEventListener('resize', init);
+        init();
+        animate();
+    </script>
+</body>
+</html>
